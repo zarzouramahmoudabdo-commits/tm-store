@@ -119,3 +119,20 @@ function renderSettings(){
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;person=null;render();});
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 render();
+
+// نسخة احتياطية بالنسخ واللصق (تنزيل الملفات مش شغال جوه الـ APK)
+const baseSettings=renderSettings;
+renderSettings=function(){
+  baseSettings();
+  $('#view').insertAdjacentHTML('beforeend',`<button class="main" id="cp">انسخ النسخة الاحتياطية</button>
+    <textarea id="tx" rows="4" style="width:100%;margin-top:8px" placeholder="الصق النسخة هنا للاسترجاع"></textarea>
+    <button class="main" id="rs">استرجع من النص</button>`);
+  $('#cp').onclick=async()=>{const t=JSON.stringify(db);
+    try{await navigator.clipboard.writeText(t);alert('اتنسخت ✅ ابعتها لنفسك على واتساب');}
+    catch{$('#tx').value=t;$('#tx').select();alert('انسخ النص اللي في المربع');}};
+  $('#rs').onclick=()=>{try{
+    const d=JSON.parse($('#tx').value);
+    if(![d.log,d.tiers,d.subs].every(Array.isArray)) throw 0;
+    if(confirm('هتستبدل البيانات الحالية. تمام؟')){db=d;save();render();}
+  }catch{alert('النص مش صح');}};
+};
