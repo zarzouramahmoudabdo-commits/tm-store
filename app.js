@@ -136,3 +136,73 @@ renderSettings=function(){
     if(confirm('هتستبدل البيانات الحالية. تمام؟')){db=d;save();render();}
   }catch{alert('النص مش صح');}};
 };
+// ===== قفل برقم سري + نسيت كلمة السر =====
+const LK='tmstore-lock';
+const getLock=()=>{try{return JSON.parse(localStorage.getItem(LK)||'null')}catch{return null}};
+const setLock=o=>localStorage.setItem(LK,JSON.stringify(o));
+const okEmail=e=>/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e), okPin=p=>/^\d{4,8}$/.test(p);
+function showLock(){
+  const L=getLock(); if(!L||document.getElementById('lock')) return;
+  const d=document.createElement('div'); d.id='lock';
+  d.style.cssText='position:fixed;inset:0;background:#111418;z-index:99;padding:70px 20px;text-align:center';
+  d.innerHTML=`<h1>🔒 TM Store</h1><input id="lp" type="password" inputmode="numeric" placeholder="الرقم السري" style="text-align:center;margin-top:20px">
+    <button class="main" id="lg">دخول</button><button id="fg" style="margin-top:14px;width:100%">نسيت كلمة السر</button>`;
+  document.body.append(d);
+  const go=()=>{ if($('#lp').value===L.pin) d.remove(); else {alert('الرقم السري غلط'); $('#lp').value='';} };
+  $('#lg').onclick=go; $('#lp').onkeydown=e=>{if(e.key==='Enter')go();};
+  $('#fg').onclick=()=>{
+    if(!confirm('هنفتح الإيميل برسالة فيها الرقم السري، وانت تدوس إرسال. تمام؟')) return;
+    const a=document.createElement('a');
+    a.href='mailto:'+L.email+'?subject='+encodeURIComponent('الرقم السري لـ TM Store')+'&body='+encodeURIComponent('الرقم السري: '+L.pin);
+    document.body.append(a); a.click(); a.remove();
+  };
+}
+const prevSettings=renderSettings;
+renderSettings=function(){
+  prevSettings();
+  const L=getLock(), v=$('#view');
+  if(!L){
+    v.insertAdjacentHTML('beforeend',`<h3>🔒 تفعيل القفل</h3>
+      <input id="lm" type="email" dir="ltr" placeholder="الإيميل (Gmail) اللي يوصله الرقم لو نسيته">
+      <input id="n1" type="password" inputmode="numeric" placeholder="الرقم السري (4 إلى 8 أرقام)">
+      <input id="n2" type="password" inputmode="numeric" placeholder="أكّد الرقم السري">
+      <button class="main" id="ls">فعّل القفل</button>`);
+    $('#ls').onclick=()=>{
+      const email=$('#lm').value.trim(), a=$('#n1').value.trim(), b=$('#n2').value.trim();
+      if(!okEmail(email)) return alert('الإيميل مش صح');
+      if(!okPin(a)) return alert('الرقم السري لازم 4 إلى 8 أرقام');
+      if(a!==b) return alert('الرقمين مش متطابقين');
+      setLock({email,pin:a}); alert('اتفعّل ✅'); renderSettings();
+    };
+    return;
+  }
+  v.insertAdjacentHTML('beforeend',`<h3>🔒 تغيير الرقم السري</h3>
+    <input id="o" type="password" inputmode="numeric" placeholder="الرقم الحالي">
+    <input id="n1" type="password" inputmode="numeric" placeholder="الرقم الجديد">
+    <input id="n2" type="password" inputmode="numeric" placeholder="أكّد الرقم الجديد">
+    <button class="main" id="cp2">غيّر الرقم</button>
+    <h3>📧 إيميل الاسترجاع</h3>
+    <input id="lm" type="email" dir="ltr" value="${esc(L.email)}">
+    <input id="o2" type="password" inputmode="numeric" placeholder="الرقم الحالي للتأكيد">
+    <button class="main" id="ce">غيّر الإيميل</button>
+    <button id="lo" style="width:100%;margin-top:14px">شيل القفل</button>`);
+  const chk=id=>{ if($(id).value.trim()!==L.pin){alert('الرقم الحالي غلط');return false;} return true; };
+  $('#cp2').onclick=()=>{
+    if(!chk('#o')) return;
+    const a=$('#n1').value.trim(), b=$('#n2').value.trim();
+    if(!okPin(a)) return alert('الرقم الجديد لازم 4 إلى 8 أرقام');
+    if(a!==b) return alert('الرقمين مش متطابقين');
+    setLock({...L,pin:a}); alert('اتغيّر ✅'); renderSettings();
+  };
+  $('#ce').onclick=()=>{
+    if(!chk('#o2')) return;
+    const email=$('#lm').value.trim(); if(!okEmail(email)) return alert('الإيميل مش صح');
+    setLock({...L,email}); alert('اتغيّر ✅'); renderSettings();
+  };
+  $('#lo').onclick=()=>{
+    const p=prompt('اكتب الرقم السري الحالي عشان تشيل القفل');
+    if(p===null) return; if(p.trim()!==L.pin) return alert('الرقم غلط');
+    localStorage.removeItem(LK); renderSettings();
+  };
+};
+showLock();
